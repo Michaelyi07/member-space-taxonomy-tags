@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from taxonomy_center.errors import (
+    TaxonomyError,
     DepthLimitExceeded,
     DictMaxDepthShrinkError,
     InvalidReparent,
@@ -127,6 +128,38 @@ def test_reparent_under_own_descendant_rejected(clean_db, migrated_engine):
         s.commit()
         with pytest.raises(InvalidReparent):
             reparent_tag(s, root, child)
+        s.rollback()
+
+
+def test_reparent_cross_dictionary_rejected(clean_db, migrated_engine):
+    """Moving a tag under a parent from a different dictionary is refused."""
+    with Session(migrated_engine) as s:
+        d1 = _dict(s, code="demand_type", max_depth=4)
+        d2 = _dict(s, code="capability_supply", max_depth=4)
+        tag_a = create_tag(s, dict_=d1, code="a", name="A", org_id=d1.org_id, site_id=d1.site_id)
+        tag_b = create_tag(s, dict_=d2, code="b", name="B", org_id=d2.org_id, site_id=d2.site_id)
+        s.commit()
+        with pytest.raises(InvalidReparent):
+            reparent_tag(s, tag_a, tag_b)
+        s.rollback()
+
+
+def test_path_length_guard(clean_db, migrated_engine):
+    """A path longer than taxonomy_tag.path's varchar(1024) is refused by the
+    service before reaching the database."""
+    with Session(migrated_engine) as s:
+        d = _dict(s, max_depth=20)
+        prefix = "c" * 62
+        tag = create_tag(s, dict_=d, code=prefix + "00", name="Root",
+                         org_id=d.org_id, site_id=d.site_id)
+        s.commit()
+        # Each segment is 64 chars + slashes: level 16 reaches path length
+        # 16*65 = 1040 > 1024, refused by the service before the DB.
+        parent = tag
+        with pytest.raises(TaxonomyError):
+            for i in range(1, 16):
+                parent = create_tag(s, dict_=d, code=f"{prefix}{i:02d}", name="Deep",
+                                    parent=parent, org_id=d.org_id, site_id=d.site_id)
         s.rollback()
 
 

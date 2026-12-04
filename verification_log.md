@@ -89,23 +89,25 @@ running the same command after `alembic upgrade head`).
 
 ```
 $ python -m pytest -v
-tests/test_depth.py::test_insert_beyond_max_depth_rejected PASSED        [  6%]
-tests/test_depth.py::test_depth_at_max_boundary_accepted PASSED          [ 12%]
-tests/test_depth.py::test_raw_sql_insert_beyond_max_depth_rejected_by_db PASSED [ 18%]
-tests/test_depth.py::test_reparent_beyond_max_depth_rejected PASSED      [ 25%]
-tests/test_depth.py::test_reparent_within_depth_rewrites_subtree PASSED  [ 31%]
-tests/test_depth.py::test_reparent_under_own_descendant_rejected PASSED  [ 37%]
-tests/test_depth.py::test_shrink_max_depth_rejected PASSED               [ 43%]
-tests/test_migration.py::test_upgrade_downgrade_minus_one_upgrade PASSED [ 50%]
-tests/test_schema.py::test_convention_columns_on_every_table PASSED      [ 56%]
-tests/test_schema.py::test_dict_columns PASSED                           [ 62%]
-tests/test_schema.py::test_tag_columns_and_status_check PASSED           [ 68%]
-tests/test_schema.py::test_partial_unique_index_shape PASSED             [ 75%]
-tests/test_schema.py::test_dict_code_globally_unique PASSED              [ 81%]
-tests/test_uniqueness.py::test_duplicate_code_same_dict_rejected PASSED  [ 87%]
-tests/test_uniqueness.py::test_same_code_in_different_dict_succeeds PASSED [ 93%]
+tests/test_depth.py::test_insert_beyond_max_depth_rejected PASSED        [  5%]
+tests/test_depth.py::test_depth_at_max_boundary_accepted PASSED          [ 11%]
+tests/test_depth.py::test_raw_sql_insert_beyond_max_depth_rejected_by_db PASSED [ 16%]
+tests/test_depth.py::test_reparent_beyond_max_depth_rejected PASSED      [ 22%]
+tests/test_depth.py::test_reparent_within_depth_rewrites_subtree PASSED  [ 27%]
+tests/test_depth.py::test_reparent_under_own_descendant_rejected PASSED  [ 33%]
+tests/test_depth.py::test_reparent_cross_dictionary_rejected PASSED      [ 38%]
+tests/test_depth.py::test_path_length_guard PASSED                       [ 44%]
+tests/test_depth.py::test_shrink_max_depth_rejected PASSED               [ 50%]
+tests/test_migration.py::test_upgrade_downgrade_minus_one_upgrade PASSED [ 55%]
+tests/test_schema.py::test_convention_columns_on_every_table PASSED      [ 61%]
+tests/test_schema.py::test_dict_columns PASSED                           [ 66%]
+tests/test_schema.py::test_tag_columns_and_status_check PASSED           [ 72%]
+tests/test_schema.py::test_partial_unique_index_shape PASSED             [ 77%]
+tests/test_schema.py::test_dict_code_globally_unique PASSED              [ 83%]
+tests/test_uniqueness.py::test_duplicate_code_same_dict_rejected PASSED  [ 88%]
+tests/test_uniqueness.py::test_same_code_in_different_dict_succeeds PASSED [ 94%]
 tests/test_uniqueness.py::test_code_reusable_after_soft_delete PASSED    [100%]
-======================= 16 passed, 4 warnings in 5.97s ========================
+============================= 18 passed in 11.17s =============================
 ```
 
 ## Mechanical acceptance gates
@@ -118,6 +120,6 @@ $ python verify_gates.py
 [PASS] G4 seed dictionary             exit=0
 [PASS] G5 duplicate code same dict rejected  exit=1 (nonzero expected)
 [PASS] G6 level>max_depth rejected by DB trigger  exit=1 (nonzero expected)
-[PASS] G7 pytest suite                16 passed in 8.63s
+[PASS] G7 pytest suite                18 passed in 12.72s
 ALL GATES: PASS
 ```

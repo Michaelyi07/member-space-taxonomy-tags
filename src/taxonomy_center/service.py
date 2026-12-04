@@ -15,7 +15,12 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .errors import DepthLimitExceeded, DictMaxDepthShrinkError, InvalidReparent
+from .errors import (
+    TaxonomyError,
+    DepthLimitExceeded,
+    DictMaxDepthShrinkError,
+    InvalidReparent,
+)
 from .models import TaxonomyDict, TaxonomyTag, TaxonomyTagHistory
 
 
@@ -52,8 +57,18 @@ def _snapshot(tag: TaxonomyTag) -> dict:
     }
 
 
+PATH_MAX_LEN = 1024  # matches taxonomy_tag.path varchar(1024)
+
+
 def _materialized_path(parent: TaxonomyTag | None, code: str) -> str:
     return f"{parent.path}{code}/" if parent else f"/{code}/"
+
+
+def _check_path_len(path: str) -> None:
+    if len(path) > PATH_MAX_LEN:
+        raise TaxonomyError(
+            f"materialized path exceeds {PATH_MAX_LEN} characters: {path[:60]}..."
+        )
 
 
 def create_tag(
@@ -81,6 +96,8 @@ def create_tag(
         raise DepthLimitExceeded(
             f"level {level} exceeds dictionary '{dict_.code}' max_depth {dict_.max_depth}"
         )
+    path = _materialized_path(parent, code)
+    _check_path_len(path)
     tag = TaxonomyTag(
         org_id=org_id,
         site_id=site_id,
@@ -89,7 +106,7 @@ def create_tag(
         code=code,
         name=name,
         parent_id=parent.id if parent else None,
-        path=_materialized_path(parent, code),
+        path=path,
         level=level,
         aliases=aliases or [],
         definition=definition,
@@ -120,6 +137,8 @@ def reparent_tag(
     if new_parent is not None:
         if new_parent.id == tag.id:
             raise InvalidReparent("a tag cannot be its own parent")
+        if new_parent.dict_id != tag.dict_id:
+            raise InvalidReparent("new_parent belongs to a different dictionary")
         if new_parent.path.startswith(tag.path):
             raise InvalidReparent(
                 f"cannot move a tag under its own descendant (path {new_parent.path})"
@@ -149,6 +168,7 @@ def reparent_tag(
 
     old_state = _snapshot(tag)
     new_path = _materialized_path(new_parent, tag.code)
+    _check_path_len(new_path)
     tag.parent_id = new_parent.id if new_parent else None
     tag.level = new_level
     tag.path = new_path

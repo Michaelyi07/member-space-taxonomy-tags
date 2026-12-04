@@ -116,6 +116,10 @@ taxonomy_dict 1 ---- * taxonomy_tag 1 ---- * taxonomy_tag_history
   because PostgreSQL CHECK constraints cannot reference other tables.
 - History rows are written by the service layer on create / reparent /
   soft_delete with JSONB snapshots (`old_state` / `new_state`).
+- Known limitation: `soft_delete_tag` stamps `deleted_at` on the target tag
+  only; descendants are not cascaded. Cascading soft delete (and full tag CRUD)
+  belongs to the sibling tag-CRUD ticket. Reparenting a tag under a parent from
+  a different dictionary is refused (`InvalidReparent`).
 
 ## Integration points (S2-INFRA dependency, stubbed per ticket)
 

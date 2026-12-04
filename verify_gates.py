@@ -36,7 +36,7 @@ def gate(name: str, ok: bool, detail: str) -> None:
     results.append((name, ok, detail))
 
 
-def run(cmd: list[str], env: dict | None = None, check_fail: bool = False):
+def run(cmd: list[str], env: dict | None = None):
     e = os.environ.copy()
     if env:
         e.update(env)
@@ -59,8 +59,14 @@ def psql_admin(sql: str) -> subprocess.CompletedProcess:
 
 
 def main() -> None:
-    psql_admin(f'DROP DATABASE IF EXISTS "{DB_NAME}"')
-    psql_admin(f'CREATE DATABASE "{DB_NAME}"')
+    r = psql_admin(f'DROP DATABASE IF EXISTS "{DB_NAME}"')
+    if r.returncode != 0:
+        print("FATAL: cannot drop gates database:", (r.stderr or "").strip())
+        sys.exit(1)
+    r = psql_admin(f'CREATE DATABASE "{DB_NAME}"')
+    if r.returncode != 0:
+        print("FATAL: cannot create gates database:", (r.stderr or "").strip())
+        sys.exit(1)
 
     env = {"DATABASE_URL": TEST_URL}
 
@@ -101,7 +107,9 @@ def main() -> None:
     tail = (r7.stdout or "").strip().splitlines()[-1:] or [""]
     gate("G7 pytest suite", r7.returncode == 0 and "passed" in tail[0], tail[0])
 
-    psql_admin(f'DROP DATABASE IF EXISTS "{DB_NAME}"')
+    r = psql_admin(f'DROP DATABASE IF EXISTS "{DB_NAME}"')
+    if r.returncode != 0:
+        print("WARN: cleanup drop failed:", (r.stderr or "").strip())
 
     print("=" * 60)
     ok_all = True
